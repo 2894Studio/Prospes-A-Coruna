@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prospección 2894_ Coruña</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: directa, de trabajo; un mapa de campaña comercial, no un folleto.
+   IDEA: el tablero de una sala de operaciones: mapa con chinchetas y lista de cuentas al lado.
+   PICTURE: mapa esquemático de la provincia con cada empresa como punto, tamaño = puntuación.
+   COLOUR and TYPE: 2894_ (cloud white, ink, cobalt para nivel A, sky para B, gris para C); DM Sans 300–700.
+   LAYOUT: barra de filtros, mapa + lista en el primer pantallazo, ficha de cuenta, lógica y playbook debajo. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F7F8FA,#0B0B0D);--card:light-dark(#FFFFFF,#16171B);--ink:light-dark(#0B0B0D,#F7F8FA);
+--mute:light-dark(#5A5F6B,#A3A8B3);--line:light-dark(#E6E8EC,#2A2C33);--cob:#0A46FF;--sky:#7DB7FF;
+--land:light-dark(#E6E8EC,#1E2026);--sea:light-dark(#F7F8FA,#0B0B0D);--c:light-dark(#A3A8B3,#5A5F6B)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:6px 0 8px;font-weight:700;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px;font-weight:700}
+h3{font-size:17px;margin:0 0 6px;font-weight:500}
+p{margin:0 0 10px}.mute{color:var(--mute)}.small{font-size:13px}
+.wm{font-weight:700;font-size:20px;letter-spacing:-.01em}.wm b{color:var(--cob)}
+.lede{max-width:70ch;color:var(--mute);font-weight:300;font-size:17px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 14px}
+button,input,select{font:inherit;color:inherit}
+.chip{min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,input:focus-visible,.row:focus-visible,select:focus-visible{outline:2px solid var(--cob);outline-offset:2px}
+input[type=search]{min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:16px;flex:1 1 200px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mapwrap{position:relative;min-height:520px}
+#map{position:absolute;inset:0;width:100%;height:100%}
+.maptools{position:absolute;top:10px;left:10px;display:flex;gap:6px;z-index:2}
+.legend{position:absolute;bottom:10px;left:12px;font-size:13px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap;background:var(--card);padding:6px 10px;border-radius:10px;border:1px solid var(--line)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.list{max-height:560px;overflow:auto}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover,.row[aria-selected=true]{background:light-dark(#EEF3FF,#151d38)}
+.sc{font-weight:700;font-size:17px;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;color:#fff}
+.tA{background:var(--cob)}.tB{background:var(--sky);color:#0B0B0D}.tC{background:var(--c);color:#0B0B0D}
+.nm{font-weight:500;line-height:1.25}.meta{font-size:13px;color:var(--mute)}
+.tag{font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);white-space:nowrap;color:var(--mute)}
+.detail{margin-top:14px;padding:22px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+.kv{display:grid;grid-template-columns:9em minmax(0,1fr);gap:6px 12px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.meter{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.track{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.fill{height:100%;background:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card.hi{background:var(--cob);color:#fff;border-color:var(--cob)}.card.hi .mute{color:#dbe5ff}
+.do{color:var(--cob);font-weight:700}.card.hi .do{color:#fff}
+ul{padding-left:1.1em;margin:6px 0}li{margin:3px 0}
+.sl{display:grid;grid-template-columns:10em minmax(0,1fr) 3em;gap:10px;align-items:center;margin:8px 0}
+input[type=range]{accent-color:var(--cob);min-height:32px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:500;color:var(--mute)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.foot{border-top:1px solid var(--line);margin-top:24px}
+@media(max-width:900px){.grid,.detail{grid-template-columns:minmax(0,1fr)}.mapwrap{min-height:380px}.list{max-height:420px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.kv{grid-template-columns:minmax(0,1fr)}.meter{grid-template-columns:7em minmax(0,1fr) 2.5em}}
+@media(prefers-reduced-motion:no-preference){.pin{transition:r .25s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:0">
+  <div class="wm">2894<b>_</b> <span class="mute small" style="font-weight:400">· Diseño aumentado, prompting consciente, IA práctica.</span></div>
+  <h1 id="title">Prospección en A Coruña</h1>
+  <p class="lede">Empresas de la provincia priorizadas para la consultoría de 2894_: integración de IA en procesos, automatizaciones y herramientas de gestión propias. Tecnología primero; después grandes de banca, alimentación, construcción y automoción.</p>
+  <div class="bar" id="filters" role="toolbar" aria-label="Filtros"></div>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="grid">
+    <div class="panel mapwrap">
+      <div class="maptools"><button class="chip" id="vArea" aria-pressed="true">Área A Coruña</button><button class="chip" id="vProv" aria-pressed="false">Provincia</button></div>
+      <svg id="map" role="img" aria-label="Mapa esquemático de empresas en la provincia de A Coruña"></svg>
+      <div class="legend"><span><i class="dot tA"></i>A · abrir ya</span><span><i class="dot tB"></i>B · nutrir</span><span><i class="dot tC"></i>C · oportunista</span><span>Tamaño = puntuación</span></div>
+    </div>
+    <div class="panel"><div class="list" id="list" role="listbox" aria-label="Empresas ordenadas por puntuación"></div></div>
+  </div>
+  <section class="panel detail" id="detail" aria-live="polite"></section>
+  <p class="small mute" style="margin-top:8px">Mapa esquemático, no cartográfico: la costa está simplificada y las ubicaciones son aproximadas (municipio o polígono). Valoraciones elaboradas por Claude con datos públicos de nov. 2026: revísalas antes de usarlas.</p>
+</main>
+
+<section class="band">
+  <div class="tabs" role="tablist"><button class="chip" role="tab" data-t="logic" aria-pressed="true">Lógica de priorización</button><button class="chip" role="tab" data-t="play" aria-pressed="false">Playbook de contacto</button><button class="chip" role="tab" data-t="cc" aria-pressed="false">Proyecto en Claude Code</button></div>
+
+  <div data-p="logic">
+    <h2>Cinco criterios, una puntuación de 0 a 100</h2>
+    <p class="lede">Cada empresa tiene una nota de 0 a 5 por criterio. La puntuación es la suma ponderada. Mueve los pesos y el ranking, el mapa y los niveles se recalculan.</p>
+    <div class="cards" style="margin-top:14px">
+      <div class="card"><div id="sliders"></div><p class="small mute" id="wsum"></p><button class="chip" id="reset">Restablecer pesos</button></div>
+      <div class="card"><table><thead><tr><th>Criterio</th><th>Qué mide</th></tr></thead><tbody>
+        <tr><td>Encaje sectorial</td><td>Software y producto = 5; servicios TI, telecom y banca = 4; grandes de alimentación, construcción y automoción = 3; resto = 2.</td></tr>
+        <tr><td>Tamaño accesible</td><td>Capacidad de compra al alcance de un estudio: de ~100 a ~2.000 M€ = 4–5; pymes = 1–3; gigantes con proveedores homologados (p. ej. Inditex) = 2.</td></tr>
+        <tr><td>Señal de IA</td><td>Iniciativas públicas de IA, oficina interna, cargos de IA o datos. Señal alta = hay presupuesto y conversación abierta.</td></tr>
+        <tr><td>Acceso local</td><td>Sede y decisores en el área de A Coruña = 5; solo delegación = 2–3.</td></tr>
+        <tr><td>Ruta caliente</td><td>Relación existente, presencia en el folleto de la Cámara (contratan y colaboran con ella) o eventos compartidos.</td></tr>
+      </tbody></table>
+      <p class="small mute" style="margin-top:8px">Niveles: A ≥ 75 · B 62–74 · C &lt; 62. Las consultoras TI se marcan como <b>Partner</b>: suelen rendir más como canal que como cliente.</p></div>
+    </div>
+  </div>
+
+  <div data-p="play" hidden>
+    <h2>Cómo llegar a cada nivel</h2>
+    <div class="cards" style="margin-top:14px">
+      <div class="card hi"><h3>Nivel A · abrir ya</h3><ul><li>Contacto 1:1 a dos personas por cuenta: quien decide y quien sufre el problema.</li><li>Abre con su señal concreta (p. ej. EstreIA, SOFia, vacante de licitaciones).</li><li>Oferta de entrada: AI‑Pill de 60 min con su equipo o diagnóstico breve.</li><li>Busca intro cálida antes de escribir en frío.</li></ul></div>
+      <div class="card"><h3>Nivel B · nutrir</h3><ul><li>Contenido útil mensual: casos de IA en su sector.</li><li>Invitación a un desayuno o webinar de 2894_ en Coruña.</li><li>Pasa a A cuando aparezca una señal (vacante de IA, noticia, cambio de cargo).</li></ul></div>
+      <div class="card"><h3>Nivel C · oportunista</h3><ul><li>Coincidir en eventos de la Cámara y del Clúster.</li><li>Sin secuencias activas; revisión trimestral.</li></ul></div>
+    </div>
+    <h3 style="margin-top:22px">Canales locales con más palanca</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Canal</th><th>Para qué</th><th>Cuándo</th></tr></thead><tbody>
+      <tr><td>Foro Empresa e IA (Quincemil + Altia)</td><td>Coincidir con directivos de IA de la ciudad; proponer ponencia</td><td>Cada mayo (4ª edición en 2026)</td></tr>
+      <tr><td>Cámara de Comercio A Coruña / Club Cámara</td><td>Intros a empresas del folleto; talleres para socios</td><td>Todo el año</td></tr>
+      <tr><td>Clúster TIC Galicia (programa IA360)</td><td>Tecnológicas y empresas que piden ayudas IA360</td><td>Convocatorias de ayudas</td></tr>
+      <tr><td>Ayudas IGAPE / IA360 de la Xunta</td><td>Argumento comercial: tu servicio como parte del proyecto subvencionado</td><td>Antes de cada convocatoria</td></tr>
+      <tr><td>UDC, IE y UDIT</td><td>Antiguos alumnos dentro de las cuentas objetivo</td><td>Continuo</td></tr>
+    </tbody></table></div>
+    <div class="cards" style="margin-top:16px">
+      <div class="card"><p><span class="do">[Do]</span> Mensajes de 4–5 líneas: su señal, un problema concreto, una propuesta pequeña, una pregunta.</p><p><span class="do">[Do]</span> Hablar de IA que aumenta a sus equipos, con un ejemplo de su sector.</p><p><span class="do">[Do]</span> Registrar cada toque y su resultado para recalibrar los pesos.</p></div>
+      <div class="card"><p><b>[Don't]</b> Envíos masivos ni automáticos sin revisión.</p><p><b>[Don't]</b> Extraer datos de LinkedIn con scraping: lo prohíben sus condiciones.</p><p><b>[Don't]</b> Prometer ahorros o cifras cerradas en el primer contacto.</p><p class="small mute">Email en frío B2B en España: usa direcciones corporativas, identifícate y ofrece baja fácil (RGPD/LSSI). No es asesoría legal: confírmalo con tu gestoría.</p></div>
+    </div>
+  </div>
+
+  <div data-p="cc" hidden>
+    <h2>El proyecto en Claude Code</h2>
+    <p class="lede">Un repositorio pequeño que convierte esta lista en un sistema: datos, puntuación, investigación por cuenta y borradores para revisar.</p>
+    <div class="cards" style="margin-top:14px">
+      <div class="card"><h3>1 · Proceso</h3><ol style="padding-left:1.2em;margin:6px 0"><li>ICP y oferta de entrada (AI‑Pills, diagnóstico, consultoría).</li><li>Base de cuentas: este JSON → Supabase o Sheet.</li><li>Enriquecer: web, noticias, vacantes, 2–3 personas por cuenta.</li><li>Puntuar y revisar a mano cada lunes.</li><li>Secuencia: intro cálida → LinkedIn → email → llamada.</li><li>Reunión de diagnóstico → propuesta corta con estilo 2894_.</li><li>Medir respuesta por criterio y ajustar pesos.</li></ol></div>
+      <div class="card"><h3>2 · Estructura</h3><pre>prospeccion-coruna/
+  CLAUDE.md        ICP, voz 2894_, reglas
+  data/companies.json
+  data/contacts.csv
+  scripts/score.py
+  .claude/skills/
+    enrich-company/
+    score-leads/
+    draft-outreach/
+    account-brief/
+  outputs/</pre><p class="small mute">En CLAUDE.md: «Nunca enviar emails; solo crear borradores».</p></div>
+    </div>
+    <h3 style="margin-top:22px">Skills y MCPs</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Pieza</th><th>Tipo</th><th>Uso en el proceso</th></tr></thead><tbody>
+      <tr><td>enrich-company (nueva)</td><td>Skill</td><td>Busca web, noticias y vacantes; rellena señales y notas 0–5 con fuente</td></tr>
+      <tr><td>score-leads (nueva)</td><td>Skill</td><td>Recalcula puntuación y nivel; marca cambios de nivel</td></tr>
+      <tr><td>draft-outreach (nueva)</td><td>Skill</td><td>Borrador de 4–5 líneas en voz 2894_ a partir de la señal</td></tr>
+      <tr><td>account-brief (nueva)</td><td>Skill</td><td>Ficha de 1 página antes de cada reunión</td></tr>
+      <tr><td>deep-research, 2894-brand-style, ux-interview-guide</td><td>Skills que ya tienes</td><td>Investigación de cuentas A, propuestas con marca, guion del diagnóstico</td></tr>
+      <tr><td>Supabase</td><td>MCP (conectado)</td><td>Mini‑CRM: tablas companies, contacts, touches</td></tr>
+      <tr><td>Gmail y Google Drive</td><td>MCP (conectados)</td><td>Borradores para revisar; propuestas y briefs</td></tr>
+      <tr><td>n8n</td><td>MCP (hoy sin conexión)</td><td>Flujos programados: alertas, recordatorios, informes</td></tr>
+      <tr><td>Claude in Chrome</td><td>Navegador</td><td>Revisar webs y perfiles con tu sesión, sin scraping masivo</td></tr>
+      <tr><td>HubSpot · Apollo.io</td><td>MCP (no conectados)</td><td>CRM con pipeline; enriquecimiento de contactos y vacantes como señal</td></tr>
+    </tbody></table></div>
+    <h3 style="margin-top:22px">Automatizaciones que más ayudan</h3>
+    <div class="cards">
+      <div class="card"><h3>Radar de señales</h3><p class="mute">Tarea semanal: noticias, resultados y vacantes de IA/datos/UX de las cuentas A y B. Sube o baja la nota y te avisa.</p></div>
+      <div class="card"><h3>Borradores, no envíos</h3><p class="mute">Al pasar una cuenta a A: borrador en Gmail con su señal. Tú lo revisas y envías.</p></div>
+      <div class="card"><h3>Seguimientos</h3><p class="mute">Recordatorio a los 4 y 10 días sin respuesta, con un segundo ángulo ya redactado.</p></div>
+      <div class="card"><h3>Prep de reunión</h3><p class="mute">Evento en calendario con una cuenta → ficha account‑brief en Drive la víspera.</p></div>
+      <div class="card"><h3>Informe de lunes</h3><p class="mute">Pipeline por nivel, toques de la semana y 5 próximos pasos.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band foot"><p class="wm">2894<b>_</b></p><p class="mute">Discover. Apply. Grow.</p><button class="chip" id="copy">Copiar lista como CSV</button> <span class="small mute" id="copied" aria-live="polite"></span></footer>
+
+<script>
+{
+const D=[{"id": "denodo", "n": "Denodo", "sec": "tech", "act": "Software de gestión y virtualización de datos", "loc": "A Coruña", "lat": 43.336, "lng": -8.418, "fac": "Corporativa (top 200 provincial)", "src": "elEconomista ranking 2024", "s": 5, "t": 4, "i": 5, "l": 4, "w": 3, "rel": "Cliente", "who": "Head of Product Design / VP Product, oficina A Coruña", "hook": "Producto de datos complejo: IA en flujos de diseño de producto, prototipado con IA y herramientas internas para equipos de producto", "via": "Comunidad UDC / HackUDC, LinkedIn al equipo de producto en Coruña", "sig": "Nacida en la UDC; oficina principal en A Coruña con contratación activa", "fol": false}, {"id": "altia", "n": "Altia", "sec": "tech", "act": "Consultoría y servicios TI (cotizada)", "loc": "A Coruña", "lat": 43.3, "lng": -8.38, "fac": "~300 M€ previstos 2025", "src": "Forbes, plan de negocio", "s": 4, "t": 4, "i": 5, "l": 5, "w": 4, "rel": "Partner", "who": "Director de IA / Dirección de Personas (formación interna)", "hook": "Upskilling en diseño aumentado para sus equipos y alianza para llevar la capa UX + IA a sus clientes", "via": "Foro Empresa e IA (Quincemil + Altia), cada mayo en A Coruña", "sig": "Organiza el Foro Empresa e IA de A Coruña y tiene dirección de IA propia", "fol": false}, {"id": "igalia", "n": "Igalia", "sec": "tech", "act": "Consultoría open source (navegadores, gráficos)", "loc": "A Coruña", "lat": 43.357, "lng": -8.405, "fac": "n/d", "src": "—", "s": 4, "t": 2, "i": 3, "l": 5, "w": 3, "rel": "Partner", "who": "Socios (cooperativa de trabajo)", "hook": "Muy técnica; encaje más como aliado o ponente que como cliente", "via": "Eventos tech locales (LareiraConf), comunidad open source", "sig": "Sede en A Coruña, contratación de perfiles técnicos", "fol": false}, {"id": "netex", "n": "Netex Learning", "sec": "tech", "act": "Software de e‑learning (BME Growth)", "loc": "Oleiros", "lat": 43.333, "lng": -8.367, "fac": "Pyme cotizada", "src": "BME Growth", "s": 5, "t": 2, "i": 4, "l": 5, "w": 3, "rel": "Cliente", "who": "CPO / Head of UX", "hook": "Ya integra IA en su plataforma: diseño de experiencias de aprendizaje con IA y prompting consciente para su equipo de contenidos", "via": "LinkedIn directo + caso de uso de formación (afinidad con el negocio de 2894_)", "sig": "Comunica funcionalidades de IA para personalizar itinerarios", "fol": false}, {"id": "rcable", "n": "R Cable (Mundo R)", "sec": "tech", "act": "Telecomunicaciones", "loc": "A Coruña", "lat": 43.346, "lng": -8.42, "fac": "~293 M€ (2024)", "src": "Ardán vía El Español", "s": 4, "t": 4, "i": 3, "l": 3, "w": 3, "rel": "Cliente", "who": "Responsable de Experiencia de Cliente / Digital", "hook": "Atención al cliente, autoservicio digital y herramientas internas con IA", "via": "Clúster TIC Galicia (impulsor de la Ciudad de las TIC)", "sig": "Apoya la Ciudad de las TIC; decisiones parcialmente fuera de Galicia", "fol": false}, {"id": "disashop", "n": "Disashop", "sec": "tech", "act": "Tecnología (verificar actividad exacta)", "loc": "Oleiros", "lat": 43.32, "lng": -8.35, "fac": "~278 M€ (2024)", "src": "Ardán vía El Español", "s": 3, "t": 4, "i": 2, "l": 5, "w": 1, "rel": "Cliente", "who": "Dirección general / Operaciones", "hook": "Automatización de procesos y herramientas de gestión propias", "via": "Cámara de Comercio / Club Cámara", "sig": "Entre las 50 que más facturan del área de A Coruña", "fol": false}, {"id": "trison", "n": "Trison", "sec": "tech", "act": "Integración audiovisual y digital signage", "loc": "Sada", "lat": 43.345, "lng": -8.27, "fac": ">100 M€ (2024)", "src": "invidis", "s": 4, "t": 4, "i": 3, "l": 5, "w": 4, "rel": "Cliente", "who": "Dirección de Innovación / Contenidos digitales", "hook": "Experiencias en espacios con IA generativa (contenido dinámico) y procesos internos tras sus adquisiciones", "via": "Folleto Cámara (contrata); LinkedIn", "sig": "3 adquisiciones internacionales 2025‑26; integración de equipos", "fol": true}, {"id": "plexus", "n": "Plexus Tech", "sec": "tech", "act": "Servicios tecnológicos 360", "loc": "Santiago", "lat": 42.88, "lng": -8.545, "fac": "n/d", "src": "—", "s": 4, "t": 3, "i": 4, "l": 3, "w": 2, "rel": "Partner", "who": "Dirección de Innovación / Talento", "hook": "Formación en diseño aumentado para equipos de desarrollo y alianza de servicios", "via": "Clúster TIC Galicia", "sig": "25 aniversario 2025, crecimiento nacional", "fol": false}, {"id": "mestrelab", "n": "Mestrelab Research", "sec": "tech", "act": "Software científico (química)", "loc": "Santiago", "lat": 42.87, "lng": -8.56, "fac": "Grande (ranking)", "src": "elEconomista", "s": 5, "t": 3, "i": 3, "l": 3, "w": 2, "rel": "Cliente", "who": "Head of Product / UX", "hook": "Interfaces complejas para científicos: IA en el proceso de diseño y testing", "via": "LinkedIn directo", "sig": "Producto de nicho con clientes internacionales", "fol": false}, {"id": "torus", "n": "Torus Software", "sec": "tech", "act": "Software", "loc": "A Coruña", "lat": 43.36, "lng": -8.41, "fac": "n/d", "src": "—", "s": 5, "t": 2, "i": 3, "l": 5, "w": 2, "rel": "Cliente", "who": "CEO / CTO", "hook": "Equipo pequeño: acelerar diseño y desarrollo con IA (AI‑Pills)", "via": "Cámara / eventos locales", "sig": "Citada en el ranking ARDÁN de innovación", "fol": false}, {"id": "tecdesoft", "n": "Tecdesoft", "sec": "tech", "act": "Software y automatización industrial", "loc": "A Coruña", "lat": 43.35, "lng": -8.43, "fac": "Mediana (ranking prov. ~839)", "src": "elEconomista", "s": 5, "t": 2, "i": 2, "l": 5, "w": 4, "rel": "Cliente", "who": "Dirección técnica", "hook": "Interfaces HMI y herramientas de gestión con IA", "via": "Folleto Cámara (contrata sistemas, soporte, mantenimiento)", "sig": "Contratando perfiles técnicos vía Cámara", "fol": true}, {"id": "mnprogram", "n": "MN Program", "sec": "tech", "act": "Software de gestión (ERP)", "loc": "A Coruña", "lat": 43.365, "lng": -8.415, "fac": "Mediana", "src": "InfoNIF", "s": 5, "t": 2, "i": 2, "l": 5, "w": 4, "rel": "Cliente", "who": "Gerencia / Producto", "hook": "IA dentro del ERP: rediseño de flujos y asistentes para sus clientes", "via": "Folleto Cámara (programador, consultor soporte)", "sig": "Contratando programación y soporte", "fol": true}, {"id": "atlante", "n": "Grupo Atlante", "sec": "tech", "act": "Ingeniería y desarrollo software", "loc": "A Coruña", "lat": 43.34, "lng": -8.4, "fac": "n/d", "src": "—", "s": 4, "t": 2, "i": 2, "l": 4, "w": 4, "rel": "Cliente", "who": "Dirección técnica", "hook": "Automatización de procesos de ingeniería y herramientas propias", "via": "Folleto Cámara (desarrollador, delineante)", "sig": "Contratando desarrollo software", "fol": true}, {"id": "nunsys", "n": "Nunsys Group", "sec": "tech", "act": "Integrador TIC (sede Valencia)", "loc": "A Coruña (oficina)", "lat": 43.355, "lng": -8.4, "fac": "Grupo en fuerte crecimiento", "src": "El Español", "s": 4, "t": 4, "i": 3, "l": 2, "w": 4, "rel": "Partner", "who": "Responsable delegación Galicia", "hook": "Alianza: capa UX + IA en proyectos ERP de sus clientes", "via": "Folleto Cámara (consultor ERP, gestor proyectos)", "sig": "Contratando en Coruña", "fol": true}, {"id": "bysidecar", "n": "Bysidecar", "sec": "tech", "act": "Marketing tech / contact center", "loc": "A Coruña", "lat": 43.37, "lng": -8.4, "fac": "n/d", "src": "—", "s": 4, "t": 2, "i": 3, "l": 5, "w": 4, "rel": "Cliente", "who": "Dirección de Operaciones / Marketing", "hook": "Automatización de campañas y atención con IA", "via": "Folleto Cámara (muchas vacantes comerciales y marketing)", "sig": "Varias vacantes activas", "fol": true}, {"id": "idoneea", "n": "Idoneea", "sec": "tech", "act": "Consultoría y servicios digitales", "loc": "A Coruña", "lat": 43.36, "lng": -8.42, "fac": "n/d", "src": "—", "s": 3, "t": 1, "i": 2, "l": 5, "w": 4, "rel": "Partner", "who": "Gerencia", "hook": "Colaboración puntual en proyectos", "via": "Folleto Cámara", "sig": "Contratando desarrollador", "fol": true}, {"id": "inusual", "n": "Inusual", "sec": "tech", "act": "Proyectos audiovisuales y logística", "loc": "A Coruña", "lat": 43.35, "lng": -8.39, "fac": "n/d", "src": "—", "s": 3, "t": 2, "i": 2, "l": 5, "w": 4, "rel": "Cliente", "who": "Dirección", "hook": "Herramientas de gestión de proyectos con IA", "via": "Folleto Cámara", "sig": "Contratando RRHH, logística, AV", "fol": true}, {"id": "inditex", "n": "Inditex", "sec": "otros", "act": "Moda / retail (gran área tech interna)", "loc": "Arteixo", "lat": 43.305, "lng": -8.511, "fac": "15.861 M€ (2024)", "src": "Ardán vía El Español", "s": 4, "t": 2, "i": 5, "l": 2, "w": 2, "rel": "Cliente", "who": "Equipos de diseño o producto digital, solo vía contacto personal", "hook": "Formación puntual para un equipo concreto, no consultoría corporativa", "via": "No invertir prospección activa; aprovechar una intro personal si surge", "sig": "Organización muy grande con proveedores homologados: ciclo de compra largo", "fol": false}, {"id": "luckia", "n": "Luckia", "sec": "otros", "act": "Juego y ocio (canal digital)", "loc": "A Coruña", "lat": 43.33, "lng": -8.45, "fac": "n/d", "src": "—", "s": 3, "t": 3, "i": 3, "l": 5, "w": 2, "rel": "Cliente", "who": "Dirección Digital / Producto online", "hook": "Producto digital y operaciones con IA", "via": "LinkedIn", "sig": "Nueva sede para ~1.000 profesionales en A Coruña", "fol": false}, {"id": "applus", "n": "Applus Norcontrol", "sec": "otros", "act": "Inspección e ingeniería", "loc": "Sada", "lat": 43.35, "lng": -8.26, "fac": "~197 M€ (2024)", "src": "Ardán vía El Español", "s": 3, "t": 4, "i": 2, "l": 3, "w": 1, "rel": "Cliente", "who": "Dirección de Operaciones / Digital", "hook": "Automatización de informes de inspección", "via": "Cámara", "sig": "Grupo cotizado internacional", "fol": false}, {"id": "abanca", "n": "ABANCA", "sec": "banca", "act": "Banca", "loc": "A Coruña", "lat": 43.368, "lng": -8.405, "fac": "Gran banco (sede A Coruña)", "src": "—", "s": 4, "t": 5, "i": 5, "l": 5, "w": 3, "rel": "Cliente", "who": "Responsable de Diseño / CX digital o equipo de IA", "hook": "Diseño de experiencias con IA generativa y formación de equipos de diseño (tu experiencia en ING y Santander)", "via": "LinkedIn al equipo de diseño + referencias de banca", "sig": ">25 iniciativas de IA generativa en 2024; 60% de la plantilla usa IA", "fol": false}, {"id": "hrivera", "n": "Hijos de Rivera (Estrella Galicia)", "sec": "alim", "act": "Bebidas", "loc": "A Coruña", "lat": 43.345, "lng": -8.43, "fac": "945 M€ (2025)", "src": "El Español", "s": 3, "t": 5, "i": 5, "l": 5, "w": 4, "rel": "Cliente", "who": "CTO / oficina EstreIA", "hook": "Escalar la adopción: diseño de herramientas internas y prompting consciente por áreas", "via": "Folleto Cámara (becas marketing, compras); eventos foodtech", "sig": "Oficina interna EstreIA y Nuevo Ecosistema de IA (2026)", "fol": true}, {"id": "vegalsa", "n": "Vegalsa‑Eroski", "sec": "alim", "act": "Distribución alimentaria", "loc": "A Coruña", "lat": 43.33, "lng": -8.4, "fac": "~1.516 M€ (2024)", "src": "Ardán vía El Español", "s": 3, "t": 5, "i": 2, "l": 5, "w": 4, "rel": "Cliente", "who": "Dirección de Sistemas / Transformación", "hook": "Automatizaciones en tienda y back‑office; herramientas de gestión propias", "via": "Folleto Cámara (muchas vacantes)", "sig": "Contrata vía Cámara; sin iniciativa de IA pública localizada", "fol": true}, {"id": "gadisa", "n": "Gadisa (Gadis)", "sec": "alim", "act": "Distribución alimentaria", "loc": "Betanzos", "lat": 43.28, "lng": -8.21, "fac": "~1.157 M€ (2024)", "src": "Ardán vía El Español", "s": 3, "t": 5, "i": 2, "l": 5, "w": 2, "rel": "Cliente", "who": "Dirección de Sistemas / Digital", "hook": "Automatización de procesos y app/fidelización con IA", "via": "Cámara / Clúster Alimentario", "sig": "Sin iniciativa de IA pública localizada", "fol": false}, {"id": "frinsa", "n": "Frinsa del Noroeste", "sec": "alim", "act": "Conservas de pescado", "loc": "Ribeira", "lat": 42.555, "lng": -8.99, "fac": "~626 M€ (2024)", "src": "elEconomista", "s": 3, "t": 5, "i": 2, "l": 4, "w": 1, "rel": "Cliente", "who": "Dirección de Operaciones / Sistemas", "hook": "Eficiencia: automatización y herramientas de planificación", "via": "Clúster Alimentario de Galicia", "sig": "Foco en eficiencia de costes (prensa 2026)", "fol": false}, {"id": "jealsa", "n": "Jealsa", "sec": "alim", "act": "Conservas (proveedor Mercadona)", "loc": "Boiro", "lat": 42.65, "lng": -8.89, "fac": "~781 M€ (2024)", "src": "Merca2 / Cinco Días", "s": 3, "t": 5, "i": 2, "l": 4, "w": 1, "rel": "Cliente", "who": "Dirección de Sistemas / Operaciones", "hook": "Automatización de procesos industriales y de calidad", "via": "Clúster Alimentario de Galicia", "sig": "Nuevos proyectos industriales en Rianxo", "fol": false}, {"id": "nauterra", "n": "Nauterra (Calvo)", "sec": "alim", "act": "Conservas", "loc": "Carballo", "lat": 43.213, "lng": -8.69, "fac": "765 M€ (2025)", "src": "Alimarket", "s": 3, "t": 5, "i": 3, "l": 4, "w": 2, "rel": "Cliente", "who": "Dirección Digital / Marketing", "hook": "Marketing y procesos con IA generativa; equipos multi‑país", "via": "LinkedIn; Polígono de Carballo (folleto Cámara)", "sig": "Resultados récord 2025; marca en reposicionamiento", "fol": false}, {"id": "congalsa", "n": "Congalsa", "sec": "alim", "act": "Congelados", "loc": "A Pobra do Caramiñal", "lat": 42.6, "lng": -8.94, "fac": "179 M€ (2025)", "src": "Alimarket", "s": 3, "t": 4, "i": 2, "l": 4, "w": 1, "rel": "Cliente", "who": "Gerencia / Sistemas", "hook": "Automatizaciones y cuadros de mando", "via": "Clúster Alimentario", "sig": "Crecimiento 2025", "fol": false}, {"id": "deheus", "n": "De Heus Nutrición Animal", "sec": "alim", "act": "Nutrición animal (grupo neerlandés)", "loc": "Arteixo", "lat": 43.3, "lng": -8.53, "fac": "~324 M€ (2024)", "src": "Ardán vía El Español", "s": 2, "t": 4, "i": 2, "l": 2, "w": 1, "rel": "Cliente", "who": "Dirección de planta", "hook": "Procesos internos", "via": "Cámara", "sig": "Decisiones en matriz extranjera", "fol": false}, {"id": "puentes", "n": "Grupo Puentes", "sec": "cons", "act": "Construcción e infraestructuras", "loc": "Oroso (Sigüeiro)", "lat": 42.97, "lng": -8.44, "fac": "434,6 M€ (2024)", "src": "Forbes", "s": 3, "t": 4, "i": 2, "l": 4, "w": 1, "rel": "Cliente", "who": "Dirección de Sistemas / Oficina técnica", "hook": "Automatizar estudios, presupuestos y licitaciones con IA", "via": "LinkedIn; asociaciones de construcción", "sig": "55% de negocio internacional; propiedad de CRBC", "fol": false}, {"id": "prace", "n": "Prace Servicios y Obras", "sec": "cons", "act": "Construcción", "loc": "A Coruña", "lat": 43.35, "lng": -8.44, "fac": "n/d", "src": "—", "s": 3, "t": 2, "i": 1, "l": 5, "w": 4, "rel": "Cliente", "who": "Gerencia / Jefatura de obra", "hook": "Herramientas de gestión de obra y presupuestos", "via": "Folleto Cámara (jefe de obra, albañil)", "sig": "Contratando vía Cámara", "fol": true}, {"id": "rgarcia", "n": "Ramón García Contract", "sec": "cons", "act": "Contract / carpintería", "loc": "Mesía", "lat": 43.1, "lng": -8.16, "fac": "Mediana", "src": "InfoNIF", "s": 3, "t": 2, "i": 1, "l": 4, "w": 4, "rel": "Cliente", "who": "Gerencia", "hook": "IA en estudios, presupuestos y licitaciones (puesto que buscan cubrir)", "via": "Folleto Cámara (Tco. estudios, presupuestos y licitaciones)", "sig": "Buscan perfil de licitaciones: proceso automatizable", "fol": true}, {"id": "incoga", "n": "Incoga Norte", "sec": "cons", "act": "Construcción no residencial", "loc": "A Coruña", "lat": 43.34, "lng": -8.41, "fac": "~31,6 M€", "src": "CESCE", "s": 3, "t": 3, "i": 1, "l": 5, "w": 1, "rel": "Cliente", "who": "Gerencia", "hook": "Automatización administrativa y de ofertas", "via": "Cámara", "sig": "Exportadora", "fol": false}, {"id": "louzao", "n": "Grupo Louzao", "sec": "auto", "act": "Concesionarios de automoción", "loc": "Oleiros", "lat": 43.34, "lng": -8.33, "fac": "~189 M€ (2024)", "src": "Ardán vía El Español", "s": 3, "t": 4, "i": 2, "l": 5, "w": 2, "rel": "Cliente", "who": "Dirección general / Marketing", "hook": "CRM, atención y lead management con IA", "via": "Cámara / LinkedIn", "sig": "Uno de los mayores grupos de concesionarios del noroeste", "fol": false}, {"id": "castrosua", "n": "Carrocera Castrosua", "sec": "auto", "act": "Fabricación de carrocerías de autobús", "loc": "Santiago", "lat": 42.89, "lng": -8.5, "fac": "Grande", "src": "InfoNIF", "s": 3, "t": 4, "i": 2, "l": 4, "w": 1, "rel": "Cliente", "who": "Dirección de Ingeniería / Producto", "hook": "Diseño de producto y configuradores con IA", "via": "CEAGA / LinkedIn", "sig": "Industria con diseño de producto propio", "fol": false}, {"id": "uro", "n": "URO Vehículos Especiales", "sec": "auto", "act": "Vehículos especiales (defensa e industria)", "loc": "Santiago", "lat": 42.86, "lng": -8.51, "fac": "Grande", "src": "InfoNIF", "s": 3, "t": 4, "i": 2, "l": 4, "w": 1, "rel": "Cliente", "who": "Dirección de Ingeniería", "hook": "Documentación técnica y procesos de ingeniería con IA", "via": "LinkedIn", "sig": "Crecimiento ligado a defensa", "fol": false}, {"id": "regueira", "n": "AD Grupo Regueira", "sec": "auto", "act": "Distribución de recambios", "loc": "A Coruña (Bens)", "lat": 43.355, "lng": -8.445, "fac": "Grande", "src": "InfoNIF", "s": 3, "t": 3, "i": 2, "l": 5, "w": 1, "rel": "Cliente", "who": "Dirección de Sistemas", "hook": "Catálogo, búsqueda de piezas y atención con IA", "via": "Cámara", "sig": "Distribución con mucho catálogo: caso claro de IA", "fol": false}, {"id": "breogan", "n": "Breogán Motor", "sec": "auto", "act": "Concesionarios", "loc": "Oleiros", "lat": 43.33, "lng": -8.34, "fac": "Mediana‑grande", "src": "InfoNIF", "s": 3, "t": 3, "i": 1, "l": 5, "w": 1, "rel": "Cliente", "who": "Gerencia", "hook": "Lead management y postventa", "via": "Cámara", "sig": "—", "fol": false}, {"id": "nortempo", "n": "Grupo Nortempo", "sec": "otros", "act": "RRHH y trabajo temporal", "loc": "A Coruña", "lat": 43.36, "lng": -8.39, "fac": "Grande (grupo)", "src": "InfoNIF", "s": 2, "t": 4, "i": 2, "l": 5, "w": 5, "rel": "Cliente", "who": "Dirección de Transformación / Personas", "hook": "Automatización de selección y herramientas internas", "via": "Folleto Cámara (presente en casi todas las categorías)", "sig": "Muy activo con la Cámara", "fol": true}, {"id": "genesal", "n": "Genesal Energy", "sec": "otros", "act": "Fabricación de grupos electrógenos", "loc": "Bergondo", "lat": 43.32, "lng": -8.23, "fac": "Mediana", "src": "—", "s": 2, "t": 3, "i": 2, "l": 5, "w": 4, "rel": "Cliente", "who": "Dirección técnica / Compras", "hook": "Ofertas técnicas y SAT con IA", "via": "Folleto Cámara (compras, SAT, ingeniería)", "sig": "Contratando en varias áreas", "fol": true}, {"id": "megasa", "n": "Megasa Siderúrgica", "sec": "otros", "act": "Fabricación de acero (construcción)", "loc": "Narón", "lat": 43.503, "lng": -8.195, "fac": "~1.480 M€ (2024, grupo)", "src": "elEconomista / Ardán", "s": 2, "t": 5, "i": 1, "l": 4, "w": 1, "rel": "Cliente", "who": "Dirección de Operaciones / Sistemas", "hook": "Automatización de planta y mantenimiento predictivo con IA", "via": "Cámara de Ferrol / ASIME", "sig": "Entre las 10 mayores empresas de la provincia por facturación", "fol": false}, {"id": "repsol", "n": "Repsol (Complejo Industrial A Coruña)", "sec": "otros", "act": "Refino de petróleo y energía", "loc": "A Coruña", "lat": 43.345, "lng": -8.39, "fac": "División de grupo cotizado", "src": "Alimarket / INEGA", "s": 2, "t": 5, "i": 3, "l": 3, "w": 1, "rel": "Cliente", "who": "Dirección de planta / Transformación digital", "hook": "Automatización industrial y herramientas de gestión en el traslado a Langosteira", "via": "Prensa económica local", "sig": "Invierte 140 M€+ en su traslado al Puerto Exterior", "fol": false}, {"id": "gestan", "n": "Grupo Gestán", "sec": "otros", "act": "Gestión y servicios (grupo diversificado)", "loc": "A Coruña", "lat": 43.37, "lng": -8.4, "fac": "34,7 M€ (2024)", "src": "Prensa económica", "s": 2, "t": 2, "i": 1, "l": 5, "w": 1, "rel": "Cliente", "who": "Dirección general", "hook": "Herramientas de gestión propias para sus distintas líneas de negocio", "via": "LinkedIn directo", "sig": "Grupo coruñés con varias filiales", "fol": false}, {"id": "abeconsa", "n": "Abeconsa", "sec": "cons", "act": "Construcción de obra civil y edificación", "loc": "A Coruña", "lat": 43.365, "lng": -8.405, "fac": "30–60 M€ · ~95 empleados", "src": "Iberinform / eInforma", "s": 3, "t": 3, "i": 1, "l": 5, "w": 2, "rel": "Cliente", "who": "Gerencia / Oficina técnica", "hook": "Automatizar presupuestos y seguimiento de obra con IA", "via": "Cámara de Comercio A Coruña", "sig": "Distintivo Top 100.000 empresas españolas", "fol": false}, {"id": "audasa", "n": "Autopistas del Atlántico (AUDASA)", "sec": "otros", "act": "Concesión de autopistas (AP-9)", "loc": "A Coruña", "lat": 43.36, "lng": -8.42, "fac": "~210 M€ (2024)", "src": "Ardán vía El Español", "s": 2, "t": 4, "i": 2, "l": 4, "w": 1, "rel": "Cliente", "who": "Dirección de Operaciones / Peajes", "hook": "Herramientas de gestión de tráfico y atención al cliente con IA", "via": "LinkedIn directo", "sig": "Concesionaria histórica con sede en A Coruña", "fol": false}, {"id": "finsa", "n": "Finsa", "sec": "otros", "act": "Tableros y productos de madera", "loc": "Santiago", "lat": 42.89, "lng": -8.52, "fac": "Grande (top empresas gallegas)", "src": "CBInsights / prensa", "s": 2, "t": 5, "i": 2, "l": 2, "w": 1, "rel": "Cliente", "who": "Dirección de Innovación", "hook": "Automatización de producción y diseño de producto con IA", "via": "Clúster de la madera de Galicia", "sig": "Una de las mayores empresas familiares gallegas", "fol": false}, {"id": "caetano", "n": "Caetano Retail Galicia", "sec": "auto", "act": "Grupo de concesionarios multimarca", "loc": "A Coruña (red Galicia)", "lat": 43.34, "lng": -8.39, "fac": "Objetivo >100 M€ en Galicia", "src": "noticias.coches.com", "s": 3, "t": 3, "i": 2, "l": 3, "w": 1, "rel": "Cliente", "who": "Dirección Digital / Marketing Galicia", "hook": "CRM y atención al cliente con IA en varios concesionarios", "via": "LinkedIn directo", "sig": "Plan de duplicar su facturación en Galicia", "fol": false}, {"id": "gbtec", "n": "GBTec", "sec": "tech", "act": "Software y soluciones de IA para empresas", "loc": "A Coruña", "lat": 43.355, "lng": -8.41, "fac": "n/d (pyme)", "src": "Páxinas Galegas", "s": 5, "t": 1, "i": 4, "l": 5, "w": 2, "rel": "Partner", "who": "Fundador / CEO", "hook": "Colaboración producto‑a‑producto: su oferta de IA + diseño de 2894_", "via": "LinkedIn directo", "sig": "Ya se anuncia específicamente en soluciones de IA", "fol": false}, {"id": "peralproject", "n": "Peral Project", "sec": "tech", "act": "IA aplicada a conocimiento del cliente (NLP, visión)", "loc": "A Coruña", "lat": 43.36, "lng": -8.4, "fac": "Startup, 2‑10 empleados", "src": "LinkedIn", "s": 5, "t": 1, "i": 5, "l": 5, "w": 2, "rel": "Partner", "who": "Fundador/a", "hook": "Aliado natural: startup de IA que podría co‑crear o derivar proyectos", "via": "LinkedIn directo", "sig": "Fundada en 2023, especializada en NLP y visión artificial", "fol": false}];
+const SECT={tech:"Tecnología y software",banca:"Banca",alim:"Alimentación",cons:"Construcción",auto:"Automoción",otros:"Otros grandes"};
+const CRIT=[["s","Encaje sectorial"],["t","Tamaño accesible"],["i","Señal de IA"],["l","Acceso local"],["w","Ruta caliente"]];
+const DEF={s:30,t:20,i:20,l:15,w:15};
+let W={...DEF};try{const x=JSON.parse(localStorage.getItem("w2894"));if(x)W={...DEF,...x}}catch(e){}
+const st={sec:"all",tier:"all",fol:false,q:"",view:"area",sel:null};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const role=c=>(c.who.split(/\s*[\/,]\s*| y /)[0]||c.who).trim();
+const liCompany=c=>"https://www.linkedin.com/search/results/companies/?keywords="+encodeURIComponent(c.n);
+const liRole=c=>"https://www.linkedin.com/search/results/people/?keywords="+encodeURIComponent(c.n+" "+role(c));
+const score=c=>{const tot=Object.values(W).reduce((a,b)=>a+b,0)||1;return Math.round(CRIT.reduce((a,[k])=>a+W[k]*c[k]/5,0)*100/tot)};
+const tier=s=>s>=75?"A":s>=62?"B":"C";
+const all=()=>D.map(c=>({...c,sc:score(c)})).map(c=>({...c,tr:tier(c.sc)})).sort((a,b)=>b.sc-a.sc);
+const vis=()=>all().filter(c=>(st.sec=="all"||c.sec==st.sec)&&(st.tier=="all"||c.tr==st.tier)&&(!st.fol||c.fol)&&(!st.q||(c.n+" "+c.act+" "+c.loc).toLowerCase().includes(st.q)));
+
+const F=document.getElementById("filters");
+F.innerHTML=[["all","Todos"],...Object.entries(SECT)].map(([k,v])=>`<button class="chip" data-sec="${k}" aria-pressed="${k=="all"}">${v}</button>`).join("")+
+ `<select class="chip" id="tierSel" aria-label="Nivel"><option value="all">Todos los niveles</option><option value="A">Nivel A</option><option value="B">Nivel B</option><option value="C">Nivel C</option></select>`+
+ `<button class="chip" id="fol" aria-pressed="false">Solo folleto Cámara</button><input type="search" id="q" placeholder="Buscar empresa, actividad o municipio" aria-label="Buscar">`;
+F.addEventListener("click",e=>{const b=e.target.closest("[data-sec]");if(b){st.sec=b.dataset.sec;F.querySelectorAll("[data-sec]").forEach(x=>x.setAttribute("aria-pressed",x==b));render()}});
+document.getElementById("tierSel").onchange=e=>{st.tier=e.target.value;render()};
+document.getElementById("fol").onclick=e=>{st.fol=!st.fol;e.target.setAttribute("aria-pressed",st.fol);render()};
+document.getElementById("q").oninput=e=>{st.q=e.target.value.toLowerCase().trim();render()};
+
+const PROV=[[-7.69,43.79],[-7.87,43.74],[-8.05,43.66],[-8.15,43.6],[-8.32,43.53],[-8.2,43.47],[-8.3,43.46],[-8.24,43.42],[-8.17,43.41],[-8.22,43.37],[-8.27,43.37],[-8.34,43.39],[-8.39,43.39],[-8.42,43.38],[-8.45,43.36],[-8.52,43.33],[-8.62,43.31],[-8.81,43.33],[-9.0,43.22],[-9.18,43.14],[-9.21,43.1],[-9.25,42.95],[-9.27,42.89],[-9.18,42.94],[-9.12,42.85],[-9.08,42.79],[-8.95,42.80],[-8.9,42.77],[-9.03,42.72],[-9.0,42.55],[-8.94,42.6],[-8.89,42.64],[-8.82,42.65],[-8.66,42.74],[-8.5,42.75],[-8.2,42.8],[-7.95,42.85],[-7.88,43.0],[-7.95,43.25],[-7.85,43.45],[-7.7,43.6]];
+const TOWNS=[["A Coruña",-8.411,43.369],["Ferrol",-8.233,43.484],["Santiago",-8.545,42.878],["Carballo",-8.69,43.213],["Betanzos",-8.21,43.28],["Ribeira",-8.99,42.555],["Arteixo",-8.51,43.305],["Oleiros",-8.315,43.335],["Sada",-8.257,43.356],["Boiro",-8.89,42.648],["Culleredo",-8.39,43.288]];
+const VIEW={prov:[-9.35,-7.6,42.5,43.85],area:[-8.62,-8.12,43.2,43.42]};
+const svg=document.getElementById("map");
+function drawMap(){
+ const Wd=svg.clientWidth,H=svg.clientHeight;if(!Wd)return;
+ const [x0,x1,y0,y1]=VIEW[st.view],k=Math.cos(43.1*Math.PI/180);
+ const sc=Math.min((Wd-40)/((x1-x0)*k),(H-130)/(y1-y0));
+ const ox=(Wd-(x1-x0)*k*sc)/2,oy=(H-60-(y1-y0)*sc)/2+4;
+ const P=(lng,lat)=>[ox+(lng-x0)*k*sc,oy+(y1-lat)*sc];
+ const poly=PROV.map(p=>P(...p).map(v=>v.toFixed(1)).join(",")).join(" ");
+ const list=vis(),small=Wd<520;
+ const jit=c=>{let h=0;for(const ch of c.id)h=(h*31+ch.charCodeAt(0))%997;return st.view=="area"?[(h%13-6)*1.6,((h>>3)%13-6)*1.6]:[0,0]};
+ let s=`<rect width="${Wd}" height="${H}" fill="var(--sea)"/><polygon points="${poly}" fill="var(--land)" stroke="var(--line)" stroke-width="1.5"/>`;
+ s+=TOWNS.map(([n,lng,lat])=>{const[x,y]=P(lng,lat);return x<0||x>Wd||y<0||y>H?"":`<text x="${x+6}" y="${y-8}" font-size="${small?11:12}" fill="var(--mute)">${esc(n)}</text>`}).join("");
+ s+=list.slice().reverse().map(c=>{const[x,y]=P(c.lng,c.lat),[jx,jy]=jit(c),r=4+c.sc/12,on=st.sel==c.id;
+  const f=c.tr=="A"?"var(--cob)":c.tr=="B"?"var(--sky)":"var(--c)";
+  return `<g class="pinG" data-id="${esc(c.id)}" style="cursor:pointer"><title>${esc(c.n)} · ${c.sc}</title><circle class="pin" cx="${x+jx}" cy="${y+jy}" r="${on?r+4:r}" fill="${f}" fill-opacity=".9" stroke="${on?"var(--ink)":"var(--card)"}" stroke-width="${on?3:1.5}"/></g>`}).join("");
+ const c=list.find(c=>c.id==st.sel);
+ if(c){const[x,y]=P(c.lng,c.lat),[jx,jy]=jit(c),lbl=c.n.length>26?c.n.slice(0,25)+"…":c.n,tw=lbl.length*7.4+16,lx=Math.min(Math.max(x+jx-tw/2,6),Wd-tw-6),ly=Math.max(y+jy-r0(c)-34,6);
+  s+=`<rect x="${lx}" y="${ly}" width="${tw}" height="24" rx="6" fill="var(--ink)"/><text x="${lx+8}" y="${ly+16}" font-size="13" fill="var(--bg)" font-weight="500">${esc(lbl)}</text>`}
+ svg.setAttribute("viewBox",`0 0 ${Wd} ${H}`);svg.innerHTML=s;
+}
+const r0=c=>4+c.sc/12+4;
+svg.addEventListener("click",e=>{const g=e.target.closest(".pinG");if(g)select(g.dataset.id,true)});
+const ro=new ResizeObserver(drawMap);ro.observe(svg);
+document.getElementById("vArea").onclick=()=>setView("area");document.getElementById("vProv").onclick=()=>setView("prov");
+function setView(v){st.view=v;document.getElementById("vArea").setAttribute("aria-pressed",v=="area");document.getElementById("vProv").setAttribute("aria-pressed",v=="prov");drawMap()}
+
+const L=document.getElementById("list"),DT=document.getElementById("detail");
+function renderList(){const v=vis();
+ L.innerHTML=v.length?v.map(c=>`<div class="row" role="option" tabindex="0" data-id="${esc(c.id)}" aria-selected="${st.sel==c.id}"><div class="sc t${c.tr}">${c.sc}</div><div><div class="nm">${esc(c.n)}</div><div class="meta">${esc(SECT[c.sec])} · ${esc(c.loc)}</div></div><span class="tag">${esc(c.rel)}</span></div>`).join(""):`<p style="padding:16px" class="mute">Ninguna empresa con estos filtros.</p>`}
+L.addEventListener("click",e=>{const r=e.target.closest(".row");if(r)select(r.dataset.id)});
+L.addEventListener("keydown",e=>{const r=e.target.closest(".row");if(!r)return;if(e.key=="Enter"||e.key==" "){e.preventDefault();select(r.dataset.id)}if(e.key=="ArrowDown"||e.key=="ArrowUp"){e.preventDefault();const n=e.key=="ArrowDown"?r.nextElementSibling:r.previousElementSibling;if(n)n.focus()}});
+function select(id,fromMap){st.sel=id;const c=all().find(c=>c.id==id);
+ if(c&&st.view=="area"&&(c.lat<43.2||c.lng<-8.62))setView("prov");render();
+ if(fromMap){const r=L.querySelector(`[data-id="${CSS.escape(id)}"]`);if(r)r.scrollIntoView({block:"nearest"})}}
+function renderDetail(){const c=all().find(c=>c.id==st.sel);if(!c){DT.innerHTML="";return}
+ DT.innerHTML=`<div><div class="meta">${esc(SECT[c.sec])} · ${esc(c.loc)}${c.fol?" · en folleto Cámara":""}</div><h2>${esc(c.n)}</h2><p class="mute">${esc(c.act)}</p>
+ <dl class="kv"><dt>Relación</dt><dd>${esc(c.rel)}</dd><dt>Facturación</dt><dd>${esc(c.fac)} <span class="small mute">(${esc(c.src)})</span></dd><dt>Señal</dt><dd>${esc(c.sig)}</dd><dt>A quién</dt><dd>${esc(c.who)}</dd><dt>Ángulo</dt><dd>${esc(c.hook)}</dd><dt>Cómo llegar</dt><dd>${esc(c.via)}</dd><dt>LinkedIn</dt><dd><a href="${liCompany(c)}">Buscar la empresa</a> · <a href="${liRole(c)}">Buscar a "${esc(role(c))}"</a></dd></dl>
+ <p class="small mute" style="margin-top:4px">Enlaces a la búsqueda nativa y gratuita de LinkedIn: ábrelos con tu propia cuenta y elige tú a la persona.</p></div>
+ <div><div style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><div class="sc t${c.tr}" style="width:64px;height:64px;font-size:24px">${c.sc}</div><div><b>Nivel ${c.tr}</b><div class="meta">${c.tr=="A"?"Abrir ya: contacto 1:1":c.tr=="B"?"Nutrir hasta que aparezca una señal":"Oportunista: eventos y revisión trimestral"}</div></div></div>
+ ${CRIT.map(([k,n])=>`<div class="meter"><span>${n}</span><div class="track"><div class="fill" style="width:${c[k]*20}%"></div></div><span class="mute">${c[k]}/5</span></div>`).join("")}</div>`}
+function renderTitle(){const a=all().filter(c=>c.tr=="A");document.getElementById("title").textContent=`${a.length} de ${D.length} empresas para abrir primero en A Coruña`}
+function render(){renderList();renderDetail();renderTitle();drawMap()}
+
+const S=document.getElementById("sliders");
+function renderSliders(){S.innerHTML=CRIT.map(([k,n])=>`<div class="sl"><label for="w${k}">${n}</label><input type="range" id="w${k}" min="0" max="50" step="5" value="${W[k]}" data-k="${k}"><span>${W[k]}</span></div>`).join("");
+ document.getElementById("wsum").textContent=`Suma de pesos: ${Object.values(W).reduce((a,b)=>a+b,0)} (se normaliza a 100).`}
+S.addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;W[k]=+e.target.value;e.target.nextElementSibling.textContent=W[k];document.getElementById("wsum").textContent=`Suma de pesos: ${Object.values(W).reduce((a,b)=>a+b,0)} (se normaliza a 100).`;try{localStorage.setItem("w2894",JSON.stringify(W))}catch(e){}render()});
+document.getElementById("reset").onclick=()=>{W={...DEF};try{localStorage.removeItem("w2894")}catch(e){}renderSliders();render()};
+
+document.querySelectorAll("[role=tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[role=tab]").forEach(x=>x.setAttribute("aria-pressed",x==b));document.querySelectorAll("[data-p]").forEach(p=>p.hidden=p.dataset.p!=b.dataset.t)});
+
+document.getElementById("copy").onclick=async()=>{const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+ const rows=[["empresa","sector","municipio","puntuacion","nivel","relacion","facturacion","fuente","senal","a_quien","angulo","canal","folleto_camara"],...all().map(c=>[c.n,SECT[c.sec],c.loc,c.sc,c.tr,c.rel,c.fac,c.src,c.sig,c.who,c.hook,c.via,c.fol?"si":"no"])];
+ try{await navigator.clipboard.writeText(rows.map(r=>r.map(q).join(",")).join("\n"));document.getElementById("copied").textContent="Copiado."}catch(e){document.getElementById("copied").textContent="Tu navegador no permitió copiar."}};
+
+st.sel=all()[0].id;renderSliders();render();
+}
+</script>
+</body>
+</html>
