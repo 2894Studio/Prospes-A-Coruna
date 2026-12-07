@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows } from '@react-three/drei';
 import { sample, lerp } from '@shared/timeline.js';
 import { PALETTE } from '@shared/greeting.js';
+import { startPerf, createAdaptive } from '@shared/playback.js';
 import Studio from './Lights.jsx';
 import Capsule from './Capsule.jsx';
 import Paper from './Paper.jsx';
@@ -13,10 +14,15 @@ const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width:
 export default function App({ pb }) {
   return (
     <Canvas
-      dpr={[1, isMobile ? 1.5 : 2]}
+      dpr={[1, isMobile ? 1.25 : 1.5]}
+      frameloop="demand"
       camera={{ fov: 32, position: [0, 0.25, 6.6], near: 0.1, far: 100 }}
       gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, powerPreference: 'high-performance' }}
-      onCreated={({ scene }) => (scene.background = new THREE.Color(PALETTE.cloudWhite))}
+      onCreated={({ scene, gl }) => {
+        scene.background = new THREE.Color(PALETTE.cloudWhite);
+        gl.transmissionResolutionScale = 0.5; // the frosted shell blurs the refraction anyway
+        startPerf(gl);
+      }}
     >
       <Studio />
       <Scene pb={pb} />
@@ -32,9 +38,18 @@ function Scene({ pb }) {
   const paperSpin = useRef();
   const rings = useRef([]);
   const paperUniforms = useRef(null); // filled by <Paper>
+  const adaptive = useRef(null);
+  const invalidate = useThree((s) => s.invalidate);
+
+  // frameloop="demand": wake up when playback changes (click, rewind, end).
+  useEffect(() => {
+    pb.onChange(() => invalidate());
+  }, [pb, invalidate]);
 
   useFrame((state, dt) => {
     pb.step(dt);
+    adaptive.current ??= createAdaptive({ get: () => state.viewport.dpr, set: (v) => state.setDpr(v) });
+    adaptive.current.tick(dt * 1000);
     const s = sample(pb.t);
     const it = pb.idleTime;
 
@@ -67,6 +82,9 @@ function Scene({ pb }) {
     const fit = Math.max(1, 1.25 / state.camera.aspect);
     state.camera.position.set(0, s.cameraY, s.cameraZ * fit);
     state.camera.lookAt(0, 0, 0);
+
+    // Keep rendering only while something moves; once the paper is open the page goes idle.
+    if (pb.dir !== 0 || (pb.t === 0 && !pb.frozen && !pb.reduced)) state.invalidate();
   });
 
   return (
@@ -87,7 +105,7 @@ function Scene({ pb }) {
         </group>
       </group>
       {/* Real-time contact shadow (depth rendered from below), wide enough for the open halves */}
-      <ContactShadows position={[0, -1.15, 0]} opacity={0.35} scale={[12, 4]} blur={2.8} far={2.6} resolution={1024} color={PALETTE.inkBlack} />
+      <ContactShadows position={[0, -1.15, 0]} opacity={0.35} scale={[12, 4]} blur={2.8} far={2.6} resolution={512} color={PALETTE.inkBlack} />
     </>
   );
 }

@@ -14,9 +14,9 @@ export function capsuleHalfData({
   bodyLength = DIMS.bodyLength,
   ribs = DIMS.ribs,
   ribDepth = DIMS.ribDepth,
-  radial = ribs * 8,
-  bodyRows = 90,
-  capRows = 44,
+  radial = ribs * 6,
+  bodyRows = 48,
+  capRows = 24,
 } = {}) {
   // Profile: list of [x, baseRadius, ribWeight]
   const profile = [];

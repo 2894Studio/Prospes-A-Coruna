@@ -85,3 +85,76 @@ export function showFallback() {
     sr.className = 'fallback';
   }
 }
+
+/**
+ * Frame statistics for any three.js renderer (vanilla or R3F's `gl`).
+ * Always collects into window.__perf (cheap); the on-screen HUD shows with
+ * ?perf or by pressing P. draw calls / triangles are totals per frame,
+ * including the extra passes the transmission material renders.
+ */
+export function startPerf(renderer) {
+  renderer.info.autoReset = false; // count every internal pass until we sample
+  const stats = (window.__perf = { fps: 0, ms: 0, calls: 0, tris: 0, dpr: renderer.getPixelRatio() });
+  let hud = null;
+  const show = (on) => {
+    if (on && !hud) {
+      hud = document.createElement('pre');
+      hud.style.cssText =
+        'position:fixed;left:12px;bottom:12px;margin:0;padding:8px 10px;border-radius:6px;' +
+        'font:12px/1.4 "DM Sans",system-ui,sans-serif;background:#0B0B0D;color:#F7F8FA;z-index:9;pointer-events:none';
+      document.body.appendChild(hud);
+    }
+    if (hud) hud.style.display = on ? 'block' : 'none';
+  };
+  show(new URLSearchParams(location.search).has('perf'));
+  addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 'p' && !e.metaKey && !e.ctrlKey) show(!hud || hud.style.display === 'none');
+  });
+
+  let last = performance.now(), rendered = 0, calls = 0, tris = 0;
+  const loop = (now) => {
+    const r = renderer.info.render;
+    if (r.calls > 0) {
+      rendered++;
+      calls += r.calls;
+      tris += r.triangles;
+    }
+    renderer.info.reset();
+    if (now - last >= 500) {
+      const dt = now - last;
+      stats.fps = Math.round((rendered * 1000) / dt); // frames actually rendered per second (0 when the scene is static)
+      stats.dpr = +renderer.getPixelRatio().toFixed(2);
+      if (rendered) {
+        stats.ms = +(dt / rendered).toFixed(1);
+        stats.calls = Math.round(calls / rendered);
+        stats.tris = Math.round(tris / rendered);
+      }
+      if (hud) hud.textContent = `${stats.fps} fps · ${stats.ms} ms\n${stats.calls} draw calls · ${stats.tris} tris\nDPR ${stats.dpr}`;
+      last = now; rendered = calls = tris = 0;
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  return stats;
+}
+
+/**
+ * Lowers the pixel ratio a step when the average frame is slower than targetMs.
+ * Call tick(ms) once per rendered frame. Only ever steps down (no flapping).
+ */
+export function createAdaptive({ get, set, min = 0.75, step = 0.25, targetMs = 24 }) {
+  let warm = 0, n = 0, sum = 0;
+  return {
+    tick(ms) {
+      if (ms > 250) return; // tab was hidden or the page stalled: not a real sample
+      if (warm++ < 20) return; // skip shader compile / first frames
+      sum += ms;
+      if (++n < 45) return;
+      if (sum / n > targetMs && get() > min) {
+        set(Math.max(min, get() - step));
+        warm = 0;
+      }
+      n = sum = 0;
+    },
+  };
+}

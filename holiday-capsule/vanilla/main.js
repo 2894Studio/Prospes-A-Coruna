@@ -7,7 +7,7 @@ import { PALETTE } from '../shared/greeting.js';
 import { capsuleHalfData } from '../shared/capsuleGeometry.js';
 import { applyPaperShader, makePaperUniforms } from '../shared/paperShader.js';
 import { loadBrandFont, drawPaperCanvas, drawShadowCanvas, drawBackdropCanvas } from '../shared/paperTexture.js';
-import { createPlayback, bindUI, showFallback } from '../shared/playback.js';
+import { createPlayback, bindUI, showFallback, startPerf, createAdaptive } from '../shared/playback.js';
 
 const pb = createPlayback();
 bindUI(pb);
@@ -20,12 +20,13 @@ try {
   throw e;
 }
 const isMobile = matchMedia('(max-width: 700px)').matches;
-renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.25 : 1.5));
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.transmissionResolutionScale = isMobile ? 0.5 : 1;
+renderer.transmissionResolutionScale = 0.5; // the frosted shell blurs the refraction anyway
 document.getElementById('scene').appendChild(renderer.domElement);
+startPerf(renderer);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(PALETTE.cloudWhite);
@@ -82,10 +83,11 @@ const shellMat = new THREE.MeshPhysicalMaterial({
   clearcoat: 0.4,
   clearcoatRoughness: 0.2,
   specularIntensity: 1,
-  side: THREE.DoubleSide,
+  side: THREE.FrontSide, // DoubleSide + transmission costs an extra back-face pass
 });
+// Clear inner parts: translucent, NOT transmissive (transmission re-renders the scene per frame).
 const coreMat = new THREE.MeshPhysicalMaterial({
-  color: 0xffffff, transmission: 1, roughness: 0.04, thickness: 0.08, ior: 1.45, side: THREE.DoubleSide,
+  color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide,
 });
 const metalMat = new THREE.MeshStandardMaterial({ color: PALETTE.softGray, metalness: 1, roughness: 0.22 });
 
@@ -173,6 +175,7 @@ loadBrandFont().then(() => {
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   paperMat.map = tex;
   paperMat.needsUpdate = true;
+  force = true;
 });
 
 // ---------- Interaction ----------
@@ -187,7 +190,9 @@ renderer.domElement.addEventListener('click', (e) => {
 
 // ---------- Resize ----------
 let fitScale = 1;
+let force = true; // redraw even if the pose did not change (resize, texture load, DPR change)
 function resize() {
+  force = true;
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h);
   camera.aspect = w / h;
@@ -202,9 +207,26 @@ const idleRot = new THREE.Euler();
 const timer = new THREE.Timer();
 timer.connect(document);
 
+const adaptive = createAdaptive({
+  get: () => renderer.getPixelRatio(),
+  set: (v) => {
+    renderer.setPixelRatio(v);
+    renderer.setSize(innerWidth, innerHeight);
+    force = true;
+  },
+});
+let lastKey = '';
+
 renderer.setAnimationLoop((now) => {
   timer.update(now);
-  pb.step(timer.getDelta());
+  const dt = timer.getDelta();
+  pb.step(dt);
+  // Nothing moves once the paper is open (or with ?t=): skip the render entirely.
+  const key = pb.t + '|' + (pb.t === 0 ? pb.idleTime : 0);
+  if (key === lastKey && !force) return;
+  lastKey = key;
+  force = false;
+  adaptive.tick(dt * 1000);
   const s = sample(pb.t);
   const it = pb.idleTime;
 

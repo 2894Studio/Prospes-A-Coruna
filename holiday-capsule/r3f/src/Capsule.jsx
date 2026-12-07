@@ -5,9 +5,10 @@ import { DIMS } from '@shared/timeline.js';
 import { PALETTE } from '@shared/greeting.js';
 import { capsuleHalfData } from '@shared/capsuleGeometry.js';
 
-// ?mat=physical switches to the plain MeshPhysicalMaterial (same as the vanilla
-// version) to compare against drei's MeshTransmissionMaterial.
-const usePhysical = new URLSearchParams(window.location.search).get('mat') === 'physical';
+// Default: plain MeshPhysicalMaterial (one shared transmission pass, same as the vanilla
+// version). ?mat=drei switches to drei's MeshTransmissionMaterial, which renders the
+// whole scene again for every instance and is much heavier.
+const usePhysical = new URLSearchParams(window.location.search).get('mat') !== 'drei';
 const isMobile = window.matchMedia('(max-width: 700px)').matches;
 
 const SHELL = {
@@ -24,7 +25,7 @@ const SHELL = {
 
 function ShellMaterial() {
   if (usePhysical) {
-    return <meshPhysicalMaterial {...SHELL} transmission={0.92} dispersion={0.3} side={THREE.DoubleSide} />;
+    return <meshPhysicalMaterial {...SHELL} transmission={0.92} dispersion={0.3} side={THREE.FrontSide} />;
   }
   return (
     <MeshTransmissionMaterial
@@ -35,13 +36,16 @@ function ShellMaterial() {
       distortion={0.08}
       distortionScale={0.4}
       temporalDistortion={0}
-      samples={isMobile ? 4 : 8}
-      resolution={isMobile ? 256 : 768}
-      backside
-      backsideThickness={0.3}
+      samples={3}
+      resolution={384}
     />
   );
 }
+
+// Clear inner parts: translucent but NOT transmissive (transmission re-renders the scene).
+const Tube = () => (
+  <meshPhysicalMaterial color="#ffffff" transparent opacity={0.22} roughness={0.05} depthWrite={false} side={THREE.DoubleSide} />
+);
 
 export default function Capsule({ halfARef, halfBRef, onPick }) {
   const halfGeo = useMemo(() => {
@@ -81,7 +85,7 @@ function Half({ geometry, withNeck = false, onPick }) {
       {/* Clear inner core tube */}
       <mesh rotation-z={Math.PI / 2} position-x={coreLen / 2 + 0.04}>
         <cylinderGeometry args={[0.34, 0.34, coreLen, 64, 1, true]} />
-        <meshPhysicalMaterial transmission={1} roughness={0.04} thickness={0.08} ior={1.45} side={THREE.DoubleSide} />
+        <Tube />
       </mesh>
       {/* Metal retaining ring at the seam */}
       <mesh rotation-y={Math.PI / 2} position-x={0.05}>
@@ -92,7 +96,7 @@ function Half({ geometry, withNeck = false, onPick }) {
         <>
           <mesh rotation-z={Math.PI / 2} position-x={-0.08}>
             <cylinderGeometry args={[neckR, neckR, 0.16, 96, 1, true]} />
-            <meshPhysicalMaterial transmission={1} roughness={0.04} thickness={0.08} ior={1.45} side={THREE.DoubleSide} />
+            <Tube />
           </mesh>
           {[0, 1, 2].map((i) => (
             <mesh key={i} rotation-y={Math.PI / 2} position-x={-0.03 - i * 0.045}>
