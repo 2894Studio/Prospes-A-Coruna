@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Felices fiestas — 2894_</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared/ui.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-phase="idle">
+  <div id="scene"></div>
+  <header class="chrome top">
+    <span class="wordmark">2894_</span>
+    <span class="tagline">Discover. Apply. Grow.</span>
+  </header>
+  <footer class="chrome bottom">
+    <button id="play" type="button">Abrir la cápsula</button>
+  </footer>
+  <div id="sr-greeting" class="sr-only" aria-live="polite"></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

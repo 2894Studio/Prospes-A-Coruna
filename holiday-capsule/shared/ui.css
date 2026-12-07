@@ -1,0 +1,46 @@
+/* Page chrome shared by both versions (2894_ brand: DM Sans, cloud white, ink, one cobalt accent on the paper). */
+:root {
+  --cloud: #F7F8FA;
+  --sky: #7DB7FF;
+  --cobalt: #0A46FF;
+  --gray: #E6E8EC;
+  --ink: #0B0B0D;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--cloud); color: var(--ink); }
+body { font-family: "DM Sans", system-ui, sans-serif; overflow: hidden; }
+#scene, #root { position: fixed; inset: 0; }
+#scene canvas, #root canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+.chrome {
+  position: fixed; left: 0; right: 0; pointer-events: none;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 24px 32px; font-size: 14px;
+}
+.chrome.top { top: 0; }
+.chrome.bottom { bottom: 0; justify-content: center; padding-bottom: 36px; }
+.wordmark { font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }
+.tagline { font-weight: 400; opacity: 0.6; }
+
+#play {
+  pointer-events: auto;
+  font: 500 15px/1 "DM Sans", system-ui, sans-serif;
+  color: #fff; background: var(--ink);
+  border: 0; border-radius: 8px; /* soft corners, never pill */
+  padding: 14px 22px; cursor: pointer;
+  transition: opacity .2s, transform .2s;
+}
+#play:hover:not(:disabled) { transform: translateY(-1px); }
+#play:disabled { opacity: 0.45; cursor: default; }
+#play:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.fallback {
+  position: fixed; inset: 0; display: grid; place-items: center; padding: 10vw;
+  font-size: clamp(20px, 3vw, 32px); font-weight: 300; line-height: 1.4;
+}
+body.no-webgl #play { display: none; }
+body[data-phase="idle"] #scene, body[data-phase="idle"] #root { cursor: pointer; }

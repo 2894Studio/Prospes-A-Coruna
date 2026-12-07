@@ -75,3 +75,9 @@ acento cobalt por layout, sin stock photography, sin logos de terceros.
 3. Revisar el caso Peral Project (startup de 2-10 personas, puntuó Nivel A
    por encaje sectorial — encaja mejor como partner/caso de co-creación que
    como cliente de pago).
+
+## Otros proyectos en este repo
+- `holiday-capsule/` — felicitación navideña 3D de 2894_ (cápsula que se abre y
+  despliega un papel). Dos implementaciones para comparar (vanilla Three.js y
+  React Three Fiber) sobre módulos compartidos en `holiday-capsule/shared/`.
+  El texto se edita en `shared/greeting.js`. Ver `holiday-capsule/README.md`.
